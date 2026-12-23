@@ -273,7 +273,13 @@ async function gatherSnapshot(year) {
     if (ownsMask(t) || !t.account_mask) continue;
     const k = t.account_mask + "|" + t.date + "|" + Number(t.amount).toFixed(2) + "|" + (t.pending ? 1 : 0);
     if (seen.has(k)) continue;
-    seen.add(k); t.__gap_filled = true; ownerTx.push(t); filled++;
+    seen.add(k); t.__gap_filled = true;
+    // Point the tx at the owning Item's account for this mask, otherwise snapshot.js
+    // (which looks tx up by account_id) silently drops it from Dashboard totals.
+    // (12/23/26: Megan's Lilly payroll + mortgage from the new Citi Item were missing.)
+    const ownAcct = accounts.find(a => a.mask === t.account_mask);
+    if (ownAcct && ownAcct.account_id) { t.__orig_account_id = t.account_id; t.account_id = ownAcct.account_id; }
+    ownerTx.push(t); filled++;
   }
   if (filled) console.log(`[snapshot] gap-filled ${filled} tx from non-owner Plaid items`);
   plaidTx = ownerTx;

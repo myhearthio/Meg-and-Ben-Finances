@@ -348,6 +348,8 @@ async function gatherSnapshot(year) {
         const vCat = incomeVendorCat[vKey];
         if (vCat === "excluded") { excludedTxIds.add(txId); continue; }
         if (vCat) continue; // megan/ben → counts
+        const iSug = (incomeOverrides.__suggest || {})[txId];
+        if (iSug && iSug !== "excluded") continue; // suggested megan/ben → counts
         // Unknown income vendor → default excluded
         excludedTxIds.add(txId);
         continue;
@@ -358,6 +360,7 @@ async function gatherSnapshot(year) {
       if (perTx) continue;
       const vKey = normalizeVendor(raw);
       if (vendorExcluded.has(vKey)) excludedTxIds.add(txId);
+      else if (!overrides[vKey] && (overrides.__suggest || {})[txId] === "excluded") excludedTxIds.add(txId);
     }
   }
 
@@ -727,14 +730,17 @@ async function _buildActuals(yearOverride) {
   for (const t of txList) {
     const txCat = txOv[t.id] || null;
     const vOverride = overrides[t.vendorKey] || null;
+    // __suggest (12/23/26): a pre-filled category that files the tx in that category for
+    // totals but does NOT approve it - it stays in the queue until Ben clicks Approve.
+    const sug = (overrides.__suggest || {})[t.id] || null;
     const autoGuess = vOverride ? null : guessCategory(t);
-    const cat = txCat || vOverride || "other";
+    const cat = txCat || vOverride || sug || "other";
     let v = byVendor[t.vendorKey];
     if (!v) v = byVendor[t.vendorKey] = { key: t.vendorKey, name: nameOv[t.vendorKey] || t.vendorNorm, rawSample: t.desc, amount: 0, count: 0, cat: vOverride || "other", vendorSaved: !!vOverride, txs: [] };
     v.amount += t.amount;
     v.count += 1;
     const userSet = !!(txCat || vOverride);
-    const suggestion = vOverride || autoGuess || "";
+    const suggestion = vOverride || sug || autoGuess || "";
     v.txs.push({ id: t.id, date: t.date, desc: txDescOv[t.id] || t.desc, amount: t.amount, cat, userSet, suggestion });
   }
   const vendors = Object.values(byVendor).sort((a, b) => b.amount - a.amount);
@@ -950,7 +956,8 @@ async function _buildIncome(yearOverride) {
     const txCat = txOv[t.id] || null;
     const vOverride = overrides[t.vendorKey] || null;
     // No auto-guess heuristics for income — default unknown to "excluded".
-    const cat = txCat || vOverride || "excluded";
+    const sug = (overrides.__suggest || {})[t.id] || null;
+    const cat = txCat || vOverride || sug || "excluded";
     let v = byVendor[t.vendorKey];
     if (!v) v = byVendor[t.vendorKey] = { key: t.vendorKey, name: nameOv[t.vendorKey] || t.vendorNorm, rawSample: t.desc, amount: 0, count: 0, cat: vOverride || "excluded", vendorSaved: !!vOverride, txs: [] };
     v.amount += t.amount;
@@ -958,7 +965,7 @@ async function _buildIncome(yearOverride) {
     // Income is strict: every deposit must be explicitly approved per-tx.
     // Vendor overrides are just suggestions/pre-fills — they never mark a tx as approved.
     const userSet = !!txCat;
-    const suggestion = vOverride || "excluded";
+    const suggestion = vOverride || sug || "excluded";
     v.txs.push({ id: t.id, date: t.date, desc: txDescOv[t.id] || t.desc, amount: t.amount, cat, userSet, suggestion });
   }
   const vendors = Object.values(byVendor).sort((a, b) => b.amount - a.amount);
@@ -1032,7 +1039,12 @@ app.post("/api/income/batch", async (req, res) => {
     const vendorKeysToClear = [];
     await _queueIncomeOverrideUpdate(async (obj) => {
       for (const op of ops) {
-        if (op.tx_id && op.desc !== undefined) {
+        if (op.tx_id && op.suggest !== undefined) {
+          obj.__suggest = obj.__suggest || {};
+          if (op.suggest) obj.__suggest[op.tx_id] = op.suggest;
+          else delete obj.__suggest[op.tx_id];
+          applied++;
+        } else if (op.tx_id && op.desc !== undefined) {
           obj.__tx_desc = obj.__tx_desc || {};
           if (op.desc) obj.__tx_desc[op.tx_id] = op.desc;
           else delete obj.__tx_desc[op.tx_id];
@@ -1087,7 +1099,12 @@ app.post("/api/actuals/batch", async (req, res) => {
     const txOpsDeferred = [];
     await _queueOverrideUpdate(async (obj) => {
       for (const op of ops) {
-        if (op.tx_id && op.desc !== undefined) {
+        if (op.tx_id && op.suggest !== undefined) {
+          obj.__suggest = obj.__suggest || {};
+          if (op.suggest) obj.__suggest[op.tx_id] = op.suggest;
+          else delete obj.__suggest[op.tx_id];
+          applied++;
+        } else if (op.tx_id && op.desc !== undefined) {
           obj.__tx_desc = obj.__tx_desc || {};
           if (op.desc) obj.__tx_desc[op.tx_id] = op.desc;
           else delete obj.__tx_desc[op.tx_id];

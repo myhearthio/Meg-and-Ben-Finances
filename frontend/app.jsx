@@ -1145,13 +1145,17 @@ function BudgetCurrentYear({ forecast, setForecast, actuals, setActuals, year, r
   );
 }
 
-function ApprovalCard({ pendingTxs, onApprove, onApproveVendor, onRenameVendor, onRenameTx }) {
+function ApprovalCard({ pendingTxs: pendingTxsIn, onApprove, onApproveVendor, onRenameVendor, onRenameTx }) {
   // How many pending txs each vendor has — powers the "All N from this vendor" button.
   const vendorPendingCount = {};
-  for (const t of pendingTxs) vendorPendingCount[t.vendorKey] = (vendorPendingCount[t.vendorKey] || 0) + 1;
+  for (const t of pendingTxsIn) vendorPendingCount[t.vendorKey] = (vendorPendingCount[t.vendorKey] || 0) + 1;
   const [bulkBusy, setBulkBusy] = useState(false);
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("mb_approval_collapsed") === "1");
   const [page, setPage] = useState(0);
+  // Sort toggle (12/23/26): Newest first (default) or Largest amount first. Shared by both queues.
+  const [sortBy, setSortByRaw] = useState(() => localStorage.getItem("mb_queue_sort") || "date");
+  const setSortBy = (v) => { setSortByRaw(v); localStorage.setItem("mb_queue_sort", v); setPage(0); };
+  const pendingTxs = sortBy === "amount" ? [...pendingTxsIn].sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount)) : pendingTxsIn;
   const [rowCats, setRowCats] = useState({});
   useEffect(() => { localStorage.setItem("mb_approval_collapsed", collapsed ? "1" : "0"); }, [collapsed]);
 
@@ -1199,6 +1203,12 @@ function ApprovalCard({ pendingTxs, onApprove, onApproveVendor, onRenameVendor, 
           {pendingTxs.length} uncategorized transaction{pendingTxs.length === 1 ? "" : "s"}
           {totalPages > 1 && !collapsed && <> · page {page+1} of {totalPages}</>}
         </div>
+        {!collapsed && (
+          <div className="queue-sort">
+            <button className={sortBy === "date" ? "active" : ""} onClick={() => setSortBy("date")}>Newest</button>
+            <button className={sortBy === "amount" ? "active" : ""} onClick={() => setSortBy("amount")}>Largest</button>
+          </div>
+        )}
         {pageReady.length > 0 && !collapsed && (
           <button
             className={"approval-bulk-btn" + (bulkBusy ? " disabled" : "")}
@@ -2045,9 +2055,13 @@ function IncomeForecastCard({ year, meganActual, benActual, forecast, onSave }) 
   );
 }
 
-function IncomeApprovalCard({ pendingTxs, onApprove, onApproveBatch, onRenameVendor, onRenameTx }) {
+function IncomeApprovalCard({ pendingTxs: pendingTxsIn, onApprove, onApproveBatch, onRenameVendor, onRenameTx }) {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("mb_income_approval_collapsed") === "1");
   const [page, setPage] = useState(0);
+  // Sort toggle (12/23/26): Newest first (default) or Largest amount first. Shared by both queues.
+  const [sortBy, setSortByRaw] = useState(() => localStorage.getItem("mb_queue_sort") || "date");
+  const setSortBy = (v) => { setSortByRaw(v); localStorage.setItem("mb_queue_sort", v); setPage(0); };
+  const pendingTxs = sortBy === "amount" ? [...pendingTxsIn].sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount)) : pendingTxsIn;
   const [rowCats, setRowCats] = useState({});
   useEffect(() => { localStorage.setItem("mb_income_approval_collapsed", collapsed ? "1" : "0"); }, [collapsed]);
 
@@ -2088,6 +2102,12 @@ function IncomeApprovalCard({ pendingTxs, onApprove, onApproveBatch, onRenameVen
           {pendingTxs.length} unconfirmed deposit{pendingTxs.length === 1 ? "" : "s"}
           {totalPages > 1 && !collapsed && <> · page {safePage+1} of {totalPages}</>}
         </div>
+        {!collapsed && (
+          <div className="queue-sort">
+            <button className={sortBy === "date" ? "active" : ""} onClick={() => setSortBy("date")}>Newest</button>
+            <button className={sortBy === "amount" ? "active" : ""} onClick={() => setSortBy("amount")}>Largest</button>
+          </div>
+        )}
         {pageReady.length > 0 && !collapsed && (
           <button
             className="approval-bulk-btn"

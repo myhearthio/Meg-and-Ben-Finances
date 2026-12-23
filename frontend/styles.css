@@ -1123,3 +1123,7 @@ body {
 .goal-btn.primary { background: var(--text); color: #fff; border-color: var(--text); }
 .goal-err { color: var(--red); font-size: 12px; }
 @media (max-width: 760px) { .goal-foot { grid-template-columns: 1fr; } .goal-have { text-align: left; } }
+
+.queue-sort { display:inline-flex; gap:4px; margin-left:12px; }
+.queue-sort button { font-size:12px; font-weight:600; padding:4px 10px; border:1px solid #d4d4d0; background:#fafaf8; border-radius:6px; cursor:pointer; color:#555; }
+.queue-sort button.active { background:#1f2937; color:#fff; border-color:#1f2937; }

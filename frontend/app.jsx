@@ -615,8 +615,10 @@ function MonthlyCharts({ snap }) {
   useEffect(() => {
     fetch("/api/forecast").then(r => r.json()).then(j => setForecast(j || {})).catch(() => {});
   }, []);
+  // Every non-excluded key's own forecast, counted once (parents can carry
+  // their own budget on top of their children's).
   const annualExpenseForecast = FAMILY_CATS
-    .filter(c => !c.isExcluded && !isParent(c.key))
+    .filter(c => !c.isExcluded)
     .reduce((s, c) => s + (Number(forecast[c.key]) || 0), 0);
   const monthlyExpTarget = annualExpenseForecast > 0 ? Math.round(annualExpenseForecast / 12) : 0;
 
@@ -855,9 +857,11 @@ function BudgetCurrentYear({ forecast, setForecast, actuals, setActuals, year, r
     if (kids.length > 0) return kids.reduce((s, c) => s + rawForecast(c.key), 0) + rawForecast(k);
     return rawForecast(k);
   };
-  // Grand total: skip parent rows (their forecast is already in the children) + excluded.
+  // Grand total: each non-excluded key's OWN forecast, counted once. Parents can
+  // carry their own budget (e.g. "shopping" untagged) on top of children's; getVal
+  // rolls those up for display, so summing raw values here never double-counts.
   const grand = FAMILY_CATS
-    .filter(c => !c.isExcluded && !isParent(c.key))
+    .filter(c => !c.isExcluded)
     .reduce((s, c) => s + rawForecast(c.key), 0);
 
   // Recompute byCategory from merged vendors so optimistic approvals flow into

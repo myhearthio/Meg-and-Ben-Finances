@@ -289,3 +289,9 @@ When you change something material, append a dated note at the bottom.
 - Still open: retirement target (for a progress line), Ben checking 0485 shows −$3,509 from Plaid vs $2,456 at Rockefeller, repo is PUBLIC with PIN + Hollis key (Ben declined to prioritize).
 - Deploys: `27707f5`, `9962543`, `45fdbdf`, `c9787f6`, `428e0b7`, `c085649`.
 - **Retirement goal** (kv `retirement-goal`, card under the hero, `POST /api/goal`): $13.5M by **2042**, 5% real. Ben moved it from 2036 because ~$180K/yr is what's sustainable (2026 income $963K − spend $783K); 2026's $477K invested included $314K of one-time lump sums and drew down cash. Counted toward goal = investment rows + rental equity (Logan home, 529s, vehicles excluded). Yearly target recomputes each load (~$187K at setup). Kids: Erev 6.5, Ronan 5, Caleb 1.5 (Nov 2026).
+
+### 2026-12-23 — Ready for 2027
+- 2027 budget = copy of 2026 ($651K, 21 categories), per Ben. Ben's note: "we potentially over-saved, we felt strapped for cash" in 2026.
+- Dashboard year buttons now run 2025 → max(2027, current year). Harold's prompt no longer hardcodes "2025 + 2026".
+- Data window check: Plaid pulls Jan 1 of last year → today, but the live Chase Item only has data from Jun 11 2026; everything earlier (incl. all of 2025) comes from CSVs, which don't expire. So nothing drops off on Jan 1 2027. On Jan 1 2028, Plaid stops pulling 2026 → Jun–Dec 2026 (incl. 0328, which has no CSV) would vanish unless archived to Postgres first. Fix before then.
+- Old Plaid Items (legacy, Apr 30 Chase, Citibank) still error ITEM_LOGIN_REQUIRED; harmless.

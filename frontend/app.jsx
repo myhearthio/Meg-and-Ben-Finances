@@ -267,7 +267,7 @@ function TopBar({ refreshedAt, onRefresh, plaidStatus, tab, onTabChange, year, o
       </div>
       {tab !== "todos" && tab !== "work" && <div className="topbar-right">
         {tab === "dashboard" && <div className="year-switch">
-          {[2025, 2026].map(y => (
+          {(() => { const a = []; for (let y = 2025; y <= Math.max(2027, new Date().getFullYear()); y++) a.push(y); return a; })().map(y => (
             <button
               key={y}
               className={"year-btn" + (year === y ? " active" : "")}

@@ -200,7 +200,7 @@ Net Worth: $${Math.round(k.net_worth || 0).toLocaleString()}
 Ben or Megan may attach PDFs (statements, tax docs, closing docs), images (receipts, screenshots), or CSVs/text files (account exports). Read them carefully. Cross-check what you find against the Dashboard. If a statement reveals a recurring charge or one-time item that isn't categorized correctly, flag it specifically and offer to write a finding to HAROLD.md (only if they say yes). For statements, look for: APR/fees, recurring subscriptions, fraud-pattern charges, items that should be Excluded but aren't.
 
 == TOOLS ==
-All transaction tools accept an optional \`year\` parameter (4-digit, e.g. 2025). Default = current year. Plaid + CSV data covers 2025 + 2026; CSVs may go further back.
+All transaction tools accept an optional \`year\` parameter (4-digit, e.g. 2025). Default = current year. Plaid + CSV data covers the current and prior calendar year; CSVs may go further back.
 - get_top_expenses(year?, month?, date_from?, date_to?, limit?, group_by?)
 - get_vendor_total(vendor, year?)
 - get_category_breakdown(category, year?, by_month?)

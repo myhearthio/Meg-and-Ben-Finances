@@ -303,3 +303,9 @@ When you change something material, append a dated note at the bottom.
 - **`__suggest` layer** (expense + income overrides): files a pending tx in a category for totals without approving it. Batch op `{tx_id, suggest}` on /api/actuals/batch and /api/income/batch.
 - Approval queues have a Newest / Largest sort toggle (localStorage `mb_queue_sort`).
 - `/api/debug/find` now takes `limit` (≤5000) and returns pending/item/gap/id — use for duplicate hunts.
+
+### 2026-12-23 (eve) — Investments category, gap-fill fix, 2027 plan loaded
+- Fixed: gap-filled tx (from a newer Plaid Item) now take the owning account's account_id. snapshot.js looks tx up by account_id and was silently dropping them from Dashboard totals.
+- New category `investments` (isExcluded): Rockefeller (NATL FIN SVC) + 529 (BRIGHTDIRECTIONS). Out of spending everywhere via `NON_SPEND` in server.js (tools.js mirrors). Invested card reads it. Wires, card payments, own-account transfers stay `excluded` (Ben's call).
+- 2027 budget in the app was rebuilt with Ben (goal: invest a fixed amount after a federal tax set-aside). The set-aside is NOT a budget category. Plan details live in the chat, not here (repo is public — keep income/salary figures out of this file).
+- Data caveats: 2025 lacks Ben's card 5538 entirely (not a valid comparison year); 0328 assistant card missing Jan–May 2026.

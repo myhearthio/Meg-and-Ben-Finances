@@ -1519,10 +1519,10 @@ app.get("/api/debug/find", async (req, res) => {
       const desc = ((t.name || "") + " " + (t.merchant_name || "") + " " + (t.original_description || "")).toLowerCase();
       if (q && !desc.includes(q)) continue;
       if (amt != null && Math.abs(Math.abs(t.amount) - Math.abs(amt)) > 0.01) continue;
-      hits.push({ date: t.date, amount: t.amount, name: t.name, mask: m, source: t.source || "plaid" });
+      hits.push({ date: t.date, amount: t.amount, name: t.name, mask: m, source: t.source || "plaid", pending: !!t.pending, item: (t.__plaid_item_id || "").slice(0, 8), gap: !!t.__gap_filled, id: mkTxId(t) });
     }
     hits.sort((a, b) => (b.date > a.date ? 1 : -1));
-    res.json({ count: hits.length, total_tx: tx.length, hits: hits.slice(0, 100) });
+    res.json({ count: hits.length, total_tx: tx.length, hits: hits.slice(0, Math.min(5000, Number(req.query.limit) || 100)) });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 

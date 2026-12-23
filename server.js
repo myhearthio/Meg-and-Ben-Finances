@@ -335,9 +335,29 @@ async function gatherSnapshot(year) {
       incomeVendorCat[k] = cat;
     }
     assignTxIds(finalTx);
+    // Bounced payments (12/23/26, Ben: "money didn't actually leave"): a "Returned Insufficient
+    // Funds" credit cancels the debit it returns (same account + amount, debit 0-7 days earlier).
+    // Both are flagged __bounced: excluded from every total and hidden from Budget/Income lists.
+    {
+      const isReturn = t => t.amount < 0 && /RETURNED INSUFFICIENT FUNDS|RETURNED ITEM|NSF RETURN/i.test(String(t.name || ""));
+      const used = new Set();
+      for (const r of finalTx) {
+        if (!isReturn(r)) continue;
+        const amt = Math.abs(Number(r.amount)).toFixed(2), rd = new Date(r.date);
+        let best = null, bestGap = 99;
+        for (const d of finalTx) {
+          if (d === r || used.has(d) || d.amount <= 0 || d.account_mask !== r.account_mask) continue;
+          if (Number(d.amount).toFixed(2) !== amt) continue;
+          const gap = (rd - new Date(d.date)) / 86400000;
+          if (gap >= 0 && gap <= 7 && gap < bestGap) { best = d; bestGap = gap; }
+        }
+        if (best) { used.add(best); best.__bounced = true; r.__bounced = true; }
+      }
+    }
     for (const t of finalTx) {
       const raw = String(t.name || "").trim();
       const txId = mkTxId(t);
+      if (t.__bounced) { excludedTxIds.add(txId); continue; }
       // Deposit (income side): negative amount in a depository account.
       const isDeposit = t.amount < 0 && (t.account_type || "").toLowerCase() === "depository";
       if (isDeposit) {
@@ -713,6 +733,8 @@ async function _buildActuals(yearOverride) {
     if (!kind) continue;
     const isExpense = (kind === "depository" && t.amount > 0) || (kind === "credit" && t.amount > 0);
     if (!isExpense) continue;
+    // Bounced payment (money never left). Still advance txIdx so CHECK#N vendor keys don't shift.
+    if (t.__bounced) { txIdx++; continue; }
     const rawDesc = String(t.name || "").trim();
     const isUnrolled = unrolledPrefixes.some(re => re.test(rawDesc));
     const normName = normalizeVendor(rawDesc);
@@ -939,6 +961,7 @@ async function _buildIncome(yearOverride) {
   const txList = [];
   for (const t of tx) {
     if (!t.date || !t.date.startsWith(yr)) continue;
+    if (t.__bounced) continue; // bounced payment + its return: money never left
     const kind = (t.account_type || "").toLowerCase();
     if (kind !== "depository") continue;
     if (!(t.amount < 0)) continue; // deposits are negative in Plaid

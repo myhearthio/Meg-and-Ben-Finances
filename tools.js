@@ -31,7 +31,7 @@ async function readCategoryKeys() {
     "kids_activities", "childcare", "education",
     "childcare_babysitters", "childcare_nanny", "childcare_erev", "childcare_ronan", "childcare_caleb", "childcare_other",
     "taxes_professional", "needs_review",
-    "other", "excluded",
+    "other", "investments", "excluded",
   ];
 }
 
@@ -311,7 +311,7 @@ async function t_get_vendor_total(input, snap) {
   const cats = {};
   for (const v of matches) {
     for (const t of v.txs) {
-      if (t.cat === "excluded") continue;
+      if (t.cat === "excluded" || t.cat === "investments") continue;
       total += t.amount; count++;
       cats[t.cat] = (cats[t.cat] || 0) + t.amount;
       if (!first || t.date < first) first = t.date;
@@ -324,7 +324,7 @@ async function t_get_vendor_total(input, snap) {
     total: round(total),
     date_range: first ? { first, last } : null,
     by_category: Object.fromEntries(Object.entries(cats).map(([k, v]) => [k, round(v)])),
-    matched_vendors: matches.map(v => ({ name: v.name, key: v.key, total_excluding_excluded: round(v.txs.filter(t => t.cat !== "excluded").reduce((s, t) => s + t.amount, 0)) })),
+    matched_vendors: matches.map(v => ({ name: v.name, key: v.key, total_excluding_excluded: round(v.txs.filter(t => (t.cat !== "excluded" && t.cat !== "investments")).reduce((s, t) => s + t.amount, 0)) })),
     transactions: sample,
     note: "Excluded tx removed from total. Numbers match what the Dashboard shows for this vendor in this year.",
   };
@@ -389,7 +389,7 @@ async function t_get_top_expenses(input, snap) {
     let grand = 0, count = 0;
     for (const v of actuals.vendors) {
       for (const t of v.txs) {
-        if (t.cat === "excluded") continue;
+        if (t.cat === "excluded" || t.cat === "investments") continue;
         if (!t.date || t.date < df || t.date > dt) continue;
         grand += t.amount; count++;
         txList.push({ date: t.date, amount: round(t.amount), name: t.desc, mask: t.mask, vendor: v.name, category: t.cat });
@@ -408,7 +408,7 @@ async function t_get_top_expenses(input, snap) {
   let grand = 0, count = 0;
   for (const v of actuals.vendors) {
     for (const t of v.txs) {
-      if (t.cat === "excluded") continue;
+      if (t.cat === "excluded" || t.cat === "investments") continue;
       if (!t.date || t.date < df || t.date > dt) continue;
       grand += t.amount; count++;
       if (!vendorMap[v.key]) vendorMap[v.key] = { vendor: v.name, total: 0, count: 0, first: t.date, last: t.date };
@@ -445,7 +445,7 @@ async function t_get_forecast_vs_actual(input, snap) {
   const out = [];
   let totalForecast = 0, totalActual = 0;
   for (const c of cats) {
-    if (c === "excluded") continue;
+    if (c === "excluded" || c === "investments") continue;
     const actualVal = round(byCat[c] || 0);
     const forecastVal = forecast[c] || 0;
     totalForecast += forecastVal;
@@ -463,6 +463,7 @@ async function t_get_forecast_vs_actual(input, snap) {
     total_actual: round(totalActual),
     total_remaining: round(totalForecast - totalActual),
     excluded_total: round(byCat["excluded"] || 0),
+    investments_total: round(byCat["investments"] || 0),
     note: "total_actual matches the Dashboard's Expenses YTD/year figure (excluded amount is reported separately for context).",
   };
 }

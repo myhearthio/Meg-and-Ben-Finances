@@ -28,6 +28,7 @@ const FAMILY_CATS = [
   { key: "taxes_professional", label: "Taxes & Professional Services" },
   { key: "needs_review", label: "Needs Review" },
   { key: "other", label: "Other" },
+  { key: "investments", label: "Investments", isExcluded: true },
   { key: "excluded", label: "Excluded (paid from savings/investments)", isExcluded: true },
 ];
 

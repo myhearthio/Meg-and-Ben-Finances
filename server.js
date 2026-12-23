@@ -79,6 +79,7 @@ const DEFAULT_CATEGORIES = [
   { key: "taxes_professional", label: "Taxes & Professional Services" },
   { key: "needs_review", label: "Needs Review" },
   { key: "other", label: "Other" },
+  { key: "investments", label: "Investments", isExcluded: true },
   { key: "excluded", label: "Excluded (paid from savings/investments)", isExcluded: true },
 ];
 async function _readCategories() {
@@ -92,6 +93,9 @@ async function _writeCategories(list) { await db.kvSet(CATEGORIES_KEY, list); }
 // ---- override + forecast plumbing (Postgres-backed) ----
 const OVERRIDES_KEY = "family-overrides";
 const FORECAST_KEY = "family-forecast"; // legacy, treated as 2025
+// Categories that are NOT spending (12/23/26): "excluded" (transfers, card payments) and
+// "investments" (Rockefeller / 529 contributions). Both stay out of every expense total.
+const NON_SPEND = new Set(["excluded", "investments"]);
 const FORECAST_KEY_FOR = (year) => `family-forecast-${year}`;
 
 async function _readOverrides() { return (await db.kvGet(OVERRIDES_KEY, {})) || {}; }
@@ -323,7 +327,7 @@ async function gatherSnapshot(year) {
     const vendorExcluded = new Set();
     for (const [k, cat] of Object.entries(overrides)) {
       if (k.startsWith("__")) continue;
-      if (cat === "excluded") vendorExcluded.add(k);
+      if (NON_SPEND.has(cat)) vendorExcluded.add(k);
     }
     // Income-side excludes: vendors and per-tx tagged "excluded" in the income namespace.
     // Income unknowns default to excluded too (so deposits don't inflate income until
@@ -376,11 +380,11 @@ async function gatherSnapshot(year) {
       }
       // Expense side (existing logic)
       const perTx = txOv[txId];
-      if (perTx === "excluded") { excludedTxIds.add(txId); continue; }
+      if (NON_SPEND.has(perTx)) { excludedTxIds.add(txId); continue; }
       if (perTx) continue;
       const vKey = normalizeVendor(raw);
       if (vendorExcluded.has(vKey)) excludedTxIds.add(txId);
-      else if (!overrides[vKey] && (overrides.__suggest || {})[txId] === "excluded") excludedTxIds.add(txId);
+      else if (!overrides[vKey] && NON_SPEND.has((overrides.__suggest || {})[txId])) excludedTxIds.add(txId);
     }
   }
 
@@ -613,6 +617,8 @@ function guessCategory(t) {
   const pfc = t.pfcDetailed || "";
   const primary = t.pfcPrimary || "";
 
+  // Investments (Rockefeller clearing firm, 529 plan) - checked before money movement.
+  if (/NATL FIN SVC|BRIGHTDIRECTIONS/.test(desc)) return "investments";
   // 0) Money movement — never an expense. Checked first so a transfer to a
   //    card or another of our accounts can't be mis-guessed from a keyword.
   if (/TRANSFER TO (CHK|SAV|MASTERCARD|CARD)|PAYMENT TO CHASE CARD|CHASE CREDIT CRD|AUTOPAY|CITIBANK, N\.A\. PAYMENT|AMERICAN EXPRESS ACH|EARNEST MONEY|WIRE TRANSFER|INCOMING WIRE|ONLINE TRANSFER TO|VENMO CASHOUT|INTEREST CHARGE|MONTHLY SERVICE FEE/.test(desc)) return "excluded";
@@ -797,7 +803,7 @@ async function _buildInvested(year) {
   let total = 0;
   for (const v of act.vendors) {
     for (const tx of v.txs) {
-      if (tx.cat !== "excluded") continue;
+      if (tx.cat !== "investments") continue;
       const hay = [v.key, v.name, v.rawSample, tx.desc].join(" ");
       const i = INVEST_BUCKETS.findIndex(b => b.match.test(hay));
       if (i < 0) continue;
@@ -811,7 +817,7 @@ async function _buildInvested(year) {
   }
   buckets.forEach(b => b.txs.sort((a, c) => (c.date || "").localeCompare(a.date || "")));
   // Spending = every non-excluded expense, the same base as the Budget page.
-  const spending = Object.entries(act.byCategory || {}).reduce((s, [k, n]) => k === "excluded" ? s : s + n, 0);
+  const spending = Object.entries(act.byCategory || {}).reduce((s, [k, n]) => NON_SPEND.has(k) ? s : s + n, 0);
   return { year: yr, total, byMonth, buckets, spending };
 }
 app.get("/api/invested", async (req, res) => {

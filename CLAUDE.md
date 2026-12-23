@@ -295,3 +295,11 @@ When you change something material, append a dated note at the bottom.
 - Dashboard year buttons now run 2025 → max(2027, current year). Harold's prompt no longer hardcodes "2025 + 2026".
 - Data window check: Plaid pulls Jan 1 of last year → today, but the live Chase Item only has data from Jun 11 2026; everything earlier (incl. all of 2025) comes from CSVs, which don't expire. So nothing drops off on Jan 1 2027. On Jan 1 2028, Plaid stops pulling 2026 → Jun–Dec 2026 (incl. 0328, which has no CSV) would vanish unless archived to Postgres first. Fix before then.
 - Old Plaid Items (legacy, Apr 30 Chase, Citibank) still error ITEM_LOGIN_REQUIRED; harmless.
+
+### 2026-12-23 (pm) — Citi relink, mortgage, suggestions, bounces
+- Megan's Citi (6002 checking, 4547 card) had NO data Apr 27 → Dec 23: old Citi Plaid Item dead. Ben relinked (new Item YkvwLKEg). Plaid ids replaced CSV ids for Megan from Jun 2025 on, so those approvals reset (2026 all re-approved by me per Ben; 2025 still ~70 exp + 40 income pending).
+- Mortgage (Central Loan Admin, paid from 6002) jumped $12,437 → $22,945/mo in Nov 2026; Nov/Dec autopays bounced NSF, covered by one-time drafts Nov 12 + Dec 23.
+- **Bounced payments auto-hidden**: in gatherSnapshot, each "Returned Insufficient Funds" credit is paired with the same-mask same-amount debit 0–7 days earlier; both get `__bounced`, are excluded from totals and skipped in _buildActuals/_buildIncome (Invested too). _buildActuals still advances txIdx for them (CHECK#N keys).
+- **`__suggest` layer** (expense + income overrides): files a pending tx in a category for totals without approving it. Batch op `{tx_id, suggest}` on /api/actuals/batch and /api/income/batch.
+- Approval queues have a Newest / Largest sort toggle (localStorage `mb_queue_sort`).
+- `/api/debug/find` now takes `limit` (≤5000) and returns pending/item/gap/id — use for duplicate hunts.

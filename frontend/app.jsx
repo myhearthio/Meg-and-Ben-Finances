@@ -612,9 +612,12 @@ function KpiRow({ snap, nw }) {
 function MonthlyCharts({ snap }) {
   useFamilyCats();
   const [forecast, setForecast] = useState({});
+  // Budget for the year being viewed. Without ?year= the server falls back to the
+  // calendar year, so the 2027 Dashboard showed the 2026 target.
   useEffect(() => {
-    fetch("/api/forecast").then(r => r.json()).then(j => setForecast(j || {})).catch(() => {});
-  }, []);
+    setForecast({});
+    fetch("/api/forecast?year=" + snap.year).then(r => r.json()).then(j => setForecast(j || {})).catch(() => {});
+  }, [snap.year]);
   // Every non-excluded key's own forecast, counted once (parents can carry
   // their own budget on top of their children's).
   const annualExpenseForecast = FAMILY_CATS
